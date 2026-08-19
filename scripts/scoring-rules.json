@@ -1,0 +1,30 @@
+{
+  "_说明": "匹配度打分的默认参数。这是一组可改的默认值，不是定论——它来自一次 264 个岗位的实跑，你完全可以改。",
+  "_改法": "改完这个文件，scores-to-csv.js 和 verify-csv.js 会一起跟着变；同时把你改成什么样写进 templates/application_rules.md，免得下次忘了为什么是这个数。",
+  "_唯一不能松的": "match_basis 必须指回 JD 原文的具体某一条。权重、分档线、硬门槛都可以改，可追溯性不行。",
+
+  "dimensions": [
+    { "key": "职责", "max": 50, "说明": "JD 的工作职责部分，和你做过的事对得上多少" },
+    { "key": "领域", "max": 25, "说明": "业务领域/行业，你有没有相关积累" },
+    { "key": "任职", "max": 25, "说明": "任职要求里的硬技能、工具、经验年限" }
+  ],
+
+  "bands": [
+    { "min": 85, "level": "强匹配", "priority": "P0" },
+    { "min": 80, "level": "可以投", "priority": "P1" },
+    { "min": 70, "level": "可以投", "priority": "P2" },
+    { "min": 60, "level": "勉强",   "priority": "P3" },
+    { "min": 0,  "level": "不建议", "priority": "P3" }
+  ],
+
+  "applyCutoff": 70,
+  "_applyCutoff说明": "达到这个分才进看板的待投递区（status=Pending），低于它记 Skipped 并写明原因。",
+
+  "hardFilters": {
+    "_说明": "硬门槛一票否决，不参与打分、也不稀释分数。命中就直接不评。这两条是默认值，按你自己的情况改。",
+    "cohort": "2027届",
+    "includeCities": ["北京", "上海", "广州", "深圳"],
+    "_includeCities说明": "白名单：城市字段中含以下任一城市就保留（多城市字段如「上海、北京」含一个即保留）。比 excludeCities 优先级高。没配 includeCities 时退回 excludeCities 黑名单。",
+    "excludeCities": []
+  }
+}

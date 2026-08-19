@@ -1,0 +1,50 @@
+{
+  "_说明": "快手 27 届校园招聘公开只读接口档案。列表接口直接返回完整 JD，不需要登录，也不逐个点击详情页。",
+  "_实测": {
+    "日期": "2026-08-17",
+    "全部岗位": 271,
+    "AI 关键词岗位": 54,
+    "AI 关键词采集耗时": "单次 API 请求约 0.6 秒",
+    "安全": "接口路径含 /open/，只发 GET/POST 查询；不携带账号 cookie，不调用投递/收藏/保存接口"
+  },
+  "name": "快手 · 27届校园招聘",
+  "company": "快手",
+  "source": "快手校招官网",
+  "origin": "https://campus.kuaishou.cn",
+  "listUrl": "https://campus.kuaishou.cn/recruit/campus/e/#/campus/jobs?recruitSubProjectCodes=20271779425607",
+  "api": {
+    "readOnly": true,
+    "method": "POST",
+    "url": "https://campus.kuaishou.cn/recruit/campus/e/api/v1/open/positions/simple",
+    "body": { "recruitSubProjectCodes": ["20271779425607"] },
+    "pageNumField": "pageNum",
+    "pageSizeField": "pageSize",
+    "keywordField": "name",
+    "pageSize": 100,
+    "timeoutMs": 10000,
+    "successCodePath": "code",
+    "successCode": 0,
+    "listPath": "result.list",
+    "totalPath": "result.total",
+    "fieldMap": {
+      "岗位ID": "id",
+      "标题": "name",
+      "职能": "positionCategoryCode",
+      "用工类型": "positionNatureCode",
+      "招聘项目代码": "recruitSubProjectCode",
+      "更新时间": "updateTime"
+    },
+    "locationListPath": "workLocationDicts",
+    "locationNamePath": "name",
+    "descriptionPath": "description",
+    "demandPath": "positionDemand",
+    "linkTemplate": "https://campus.kuaishou.cn/recruit/campus/e/#/campus/job-info/{id}",
+    "cohort": "2027届",
+    "recruitProgram": "27届校园招聘"
+  },
+  "_页面陷阱备忘": [
+    "岗位卡片是 div，没有 href；依赖逐个点击会被 SPA 异步刷新拖慢。",
+    "公开 positions/simple 接口已包含 description 和 positionDemand，适合一次性批量收集。",
+    "positionCategoryCode 是代码而非中文名；评分以 JD 正文为准，不用它替代 JD 判断。"
+  ]
+}

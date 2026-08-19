@@ -1,0 +1,49 @@
+# 你自己的求职数据 —— 不要提交到公开仓库
+my-materials/
+materials/
+candidate_profile.json
+experience_bank.md
+resume_strategy.md
+answer_bank.md
+application_rules.md
+autofill_data.json
+
+# 看板里的真实求职数据 —— 岗位、投递记录、日程都是你的隐私。
+# 仓库只跟踪 *.example.csv 模板，首次运行 server.js 会自动复制成同名 .csv。
+dashboard/*.csv
+!dashboard/*.example.csv
+
+# 浏览器持久化登录态 —— 里面有你的 cookie，绝对不能提交。
+# 用前缀通配，因为每个站点会各自建一个 .browser-profile-<站点> 目录。
+.browser-profile*/
+browser-profile*/
+chrome-profile*/
+
+# 抓下来的岗位数据和 JD 全文 —— 体量大、且属于你的求职轨迹
+jobs*.json
+recon*.json
+scores*.jsonl
+jobs-kept.json
+audit-*.json
+audit-*.jsonl
+
+# 并行打分的中间产物 —— 里面有候选人事实快照（真实姓名/实习/数字），绝对不能提交。
+# 只跟踪 templates/ 下的空白模板。
+scoring-batches/
+rubric*.md
+RUBRIC*.md
+
+# 运行产物
+autofill-report.json
+shots/
+node_modules/
+*.bak
+*.bak-*
+
+.DS_Store
+Thumbs.db
+
+# Local/private workspace copies and editor/runtime leftovers
+qiuzhao-private-data/
+.env
+.env.*

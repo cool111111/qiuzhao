@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qiuzhao · 求职进度看板</title>
+<style>
+  :root {
+    --surface-1:      #fcfcfb;
+    --page-plane:     #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --gridline:       #e1e0d9;
+    --border:         rgba(11,11,11,0.10);
+    --series-1:       #2a78d6; /* blue   - 强匹配 */
+    --series-2:       #1baf7a; /* aqua   - 可以投 */
+    --series-3:       #eda100; /* yellow - 勉强 */
+    --series-x:       #898781; /* 未评估 */
+    --status-good:    #0ca30c;
+    --status-warning: #fab219;
+    --status-serious: #ec835a;
+    --status-critical:#d03b3b;
+    --chip-bg:        #f0efec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface-1:      #1a1a19;
+      --page-plane:     #0d0d0d;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --gridline:       #2c2c2a;
+      --border:         rgba(255,255,255,0.10);
+      --series-1:       #3987e5;
+      --series-2:       #199e70;
+      --series-3:       #c98500;
+      --series-x:       #898781;
+      --status-good:    #0ca30c;
+      --status-warning: #fab219;
+      --status-serious: #ec835a;
+      --status-critical:#d03b3b;
+      --chip-bg:        #26262388;
+    }
+  }
+  :root[data-theme="light"] {
+    --surface-1: #fcfcfb; --page-plane: #f9f9f7; --text-primary:#0b0b0b; --text-secondary:#52514e;
+    --text-muted:#898781; --gridline:#e1e0d9; --border:rgba(11,11,11,0.10);
+    --series-1:#2a78d6; --series-2:#1baf7a; --series-3:#eda100; --series-x:#898781; --chip-bg:#f0efec;
+  }
+  :root[data-theme="dark"] {
+    --surface-1:#1a1a19; --page-plane:#0d0d0d; --text-primary:#ffffff; --text-secondary:#c3c2b7;
+    --text-muted:#898781; --gridline:#2c2c2a; --border:rgba(255,255,255,0.10);
+    --series-1:#3987e5; --series-2:#199e70; --series-3:#c98500; --series-x:#898781; --chip-bg:#26262388;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page-plane); color: var(--text-primary);
+    min-height: 100vh;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 16px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+  }
+  header h1 { font-size: 18px; margin: 0; }
+  header .meta { font-size: 12px; color: var(--text-muted); }
+  .btn {
+    font: inherit; font-size: 13px; padding: 8px 14px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+    cursor: pointer;
+  }
+  .btn:hover { border-color: var(--series-1); }
+  .btn-primary { background: var(--series-1); color: #fff; border-color: var(--series-1); }
+  .btn-row { display:flex; gap:8px; align-items:center; flex-wrap: wrap; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 60px; }
+  .hidden { display: none !important; }
+
+  #connect-screen { text-align:center; padding: 80px 20px; }
+  #connect-screen p { color: var(--text-secondary); max-width: 480px; margin: 12px auto 24px; line-height:1.6; }
+  #connect-screen .warn { color: var(--status-serious); font-size: 13px; margin-top:16px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .tile {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
+    padding: 24px; cursor: pointer; text-align: left; transition: border-color .15s;
+  }
+  .tile:hover { border-color: var(--series-1); }
+  .tile .label { font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; }
+  .tile .value { font-size: 40px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .sub { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+  .view-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:20px; flex-wrap:wrap; }
+  .view-header h2 { margin:0; font-size:20px; }
+  .back-link { font-size:13px; color: var(--series-1); cursor:pointer; background:none; border:none; padding:0; font:inherit; }
+
+  .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  .filters select, .filters input[type=text] {
+    font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+  }
+
+  .section-title { font-size: 13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; margin: 24px 0 10px; }
+  .section-title:first-child { margin-top: 0; }
+
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 8px; cursor: pointer;
+  }
+  .card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .card-title { font-size:15px; font-weight:600; }
+  .title-link { color: inherit; text-decoration: none; border-bottom: 1px dashed var(--text-muted); }
+  .title-link:hover { color: var(--accent, #2563eb); border-bottom-color: currentColor; }
+  .title-link .ext { font-size: 11px; margin-left: 3px; opacity: .6; }
+  .card-sub { font-size: 13px; color: var(--text-secondary); margin-top:2px; }
+  .card-right { text-align:right; font-size:12px; color: var(--text-muted); white-space:nowrap; }
+  .tags { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .chip {
+    display:inline-flex; align-items:center; gap:4px; font-size:11px; padding:3px 8px;
+    border-radius:999px; background: var(--chip-bg); color: var(--text-secondary);
+  }
+  .chip-cat1 { color: var(--series-1); background: color-mix(in srgb, var(--series-1) 14%, transparent); }
+  .chip-cat2 { color: var(--series-2); background: color-mix(in srgb, var(--series-2) 14%, transparent); }
+  .chip-cat3 { color: var(--series-3); background: color-mix(in srgb, var(--series-3) 16%, transparent); }
+  .chip-good { color: var(--status-good); background: color-mix(in srgb, var(--status-good) 14%, transparent); }
+  .chip-critical { color: var(--status-critical); background: color-mix(in srgb, var(--status-critical) 14%, transparent); }
+  .chip-warning { color: var(--status-warning); background: color-mix(in srgb, var(--status-warning) 18%, transparent); }
+  .chip-agent { color: var(--series-1); }
+  .chip-user { color: var(--text-muted); }
+
+  .detail { margin-top:10px; padding-top:10px; border-top: 1px solid var(--gridline); font-size:13px; color: var(--text-secondary); line-height:1.6; display:none; }
+  .card.open .detail { display:block; }
+  .detail dt { color: var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:.03em; margin-top:8px; }
+  .detail dt:first-child { margin-top:0; }
+  .detail dd { margin:2px 0 0; }
+  .detail a { color: var(--series-1); }
+
+  .empty { color: var(--text-muted); font-size:14px; padding: 24px 0; text-align:center; }
+  .timeline-item { padding: 4px 0; border-bottom: 1px dashed var(--gridline); }
+  .timeline-item:last-child { border-bottom:none; }
+
+  .end-progress { margin-top:12px; padding-top:12px; border-top: 1px dashed var(--gridline); }
+  .end-choices { display:flex; gap:8px; margin-top:8px; }
+  .tailor-row { margin-top:12px; padding-top:12px; border-top: 1px dashed var(--gridline); }
+  .tailor-hint { font-size:12px; color: var(--text-muted); margin-top:6px; line-height:1.6; }
+  .tailor-cmd {
+    display:block; margin-top:6px; padding:8px 10px; border-radius:6px;
+    background: var(--surface-2, rgba(127,127,127,.08)); border:1px solid var(--gridline);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px;
+    color: var(--text-secondary); white-space:pre-wrap; word-break:break-all;
+  }
+  .btn-good { color: var(--status-good); border-color: var(--status-good); }
+  .btn-bad { color: var(--status-critical); border-color: var(--status-critical); }
+  .btn:disabled { opacity: .5; cursor: default; }
+
+  .calendar-section { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-top: 24px; }
+  .calendar-week { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+  .calendar-day { flex: 1 1 130px; min-width: 130px; border: 1px solid var(--gridline); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .calendar-day.is-today { border-color: var(--series-1); }
+  .calendar-day-header { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+  .calendar-day.is-today .calendar-day-header { color: var(--series-1); }
+  .calendar-event { background: var(--chip-bg); border-radius: 8px; padding: 6px 8px; font-size: 12px; line-height: 1.4; }
+  .calendar-event-time { font-weight: 600; }
+  .calendar-event-actions { display:flex; gap:4px; margin-top:4px; }
+  .calendar-event-actions button { font-size: 11px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-muted); cursor: pointer; }
+  .calendar-empty-day { font-size: 12px; color: var(--text-muted); }
+  .calendar-add-row { margin-top: 14px; text-align: center; }
+  .calendar-form { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--gridline); display: flex; flex-direction: column; gap: 10px; }
+  .form-row { display: flex; gap: 12px; flex-wrap: wrap; position: relative; }
+  .form-row label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); flex: 1; min-width: 160px; }
+  .form-row input { font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--page-plane); color: var(--text-primary); }
+  .cal-company-results { position: absolute; top: 100%; left: 0; right: 0; z-index: 5; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; max-height: 200px; overflow-y: auto; margin-top: 4px; box-shadow: 0 4px 12px rgba(0,0,0,.1); }
+  .cal-company-results button { display: block; width: 100%; text-align: left; padding: 8px 10px; font-size: 13px; background: none; border: none; color: var(--text-primary); cursor: pointer; font: inherit; }
+  .cal-company-results button:hover { background: var(--chip-bg); }
+  .cal-selected-job { font-size: 12px; color: var(--series-1); margin-top: 2px; }
+  .form-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .cal-form-error { color: var(--status-serious); font-size: 12px; margin: 0; }
+
+  /* ---------- 匹配度评分（match_score / match_breakdown / match_basis） ---------- */
+  /* 三段颜色固定对应三个维度，和 job_pool.csv 的 match_breakdown 一一对齐：
+     职责 50 分 / 领域 25 分 / 任职要求 25 分。条子的总长度就是百分制得分本身，
+     不做任何拉伸——看条长 = 看分数，看分段 = 看这分是从哪来的。 */
+  .score-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+  .score-num { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+  .score-num .unit { font-size: 11px; font-weight: 400; color: var(--text-muted); margin-left: 1px; }
+  .score-bar { width: 190px; height: 8px; border-radius: 999px; background: var(--chip-bg); overflow: hidden; display: flex; }
+  .score-seg { height: 100%; }
+  .seg-duty   { background: var(--series-1); }
+  .seg-domain { background: var(--series-2); }
+  .seg-req    { background: var(--series-3); }
+  .score-legend { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .score-legend .dot { display:inline-block; width:7px; height:7px; border-radius:2px; margin-right:3px; vertical-align:middle; }
+  .score-legend .sep { margin: 0 6px; opacity: .5; }
+
+  /* 展开区里每个维度单独一条，相对各自满分——总条上看不出"领域 10/25 已经很差"，
+     这里能看出来。 */
+  .dim-list { margin-top: 4px; }
+  .dim { display: grid; grid-template-columns: 62px 1fr 54px; align-items: center; gap: 8px; margin: 5px 0; }
+  .dim-label { font-size: 12px; color: var(--text-secondary); }
+  .dim-track { height: 6px; border-radius: 999px; background: var(--chip-bg); overflow: hidden; }
+  .dim-fill { height: 100%; border-radius: 999px; }
+  .dim-val { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: right; }
+
+  /* 首页匹配度分布 */
+  .dist { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+  .dist-bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--chip-bg); }
+  .dist-bar div { height: 100%; }
+  .dist-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 12px; color: var(--text-secondary); }
+  .dist-legend span { font-variant-numeric: tabular-nums; }
+  .dist-note { font-size: 12px; color: var(--text-muted); margin-top: 10px; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>qiuzhao · 求职进度看板</h1>
+  <div class="btn-row">
+    <span class="meta" id="last-updated"></span>
+    <button class="btn" id="theme-toggle">🌓</button>
+    <button class="btn hidden" id="refresh-btn">刷新</button>
+  </div>
+</header>
+
+<main>
+
+  <div id="connect-screen">
+    <h2 id="connect-title">正在读取数据…</h2>
+    <p id="connect-desc">从同目录下的 job_pool.csv 等文件读取最新数据。</p>
+    <p class="warn" id="connect-warn"></p>
+  </div>
+
+  <div id="app" class="hidden">
+
+    <div id="home-view">
+      <div class="tiles">
+        <button class="tile" data-view="applied">
+          <div class="label">已投递</div>
+          <div class="value" id="tile-applied">–</div>
+          <div class="sub">进行中的投递</div>
+        </button>
+        <button class="tile" data-view="pending">
+          <div class="label">未投递</div>
+          <div class="value" id="tile-pending">–</div>
+          <div class="sub">目标池里还没投的公司</div>
+        </button>
+        <button class="tile" data-view="ended">
+          <div class="label">已结束</div>
+          <div class="value" id="tile-ended">–</div>
+          <div class="sub">拿到 offer 或已被拒</div>
+        </button>
+        <button class="tile" data-view="other">
+          <div class="label">已跳过 / 待复核</div>
+          <div class="value" id="tile-other">–</div>
+          <div class="sub">放弃的、卡住的、投递未确认的</div>
+        </button>
+      </div>
+
+      <div class="section-title" id="dist-title">匹配度分布</div>
+      <div class="dist" id="dist-block">
+        <div class="dist-bar" id="dist-bar"></div>
+        <div class="dist-legend" id="dist-legend"></div>
+        <div class="dist-note" id="dist-note"></div>
+      </div>
+
+      <div class="section-title">未来 7 天日程</div>
+      <div class="calendar-section">
+        <div id="calendar-week" class="calendar-week"></div>
+        <div class="calendar-add-row">
+          <button class="btn btn-primary" id="calendar-add-btn">+ 添加日程</button>
+        </div>
+        <div id="calendar-form" class="calendar-form hidden">
+          <div class="form-row">
+            <label>日期<input type="date" id="cal-date"></label>
+            <label>时间<input type="time" id="cal-time"></label>
+          </div>
+          <div class="form-row">
+            <label>公司 / 岗位（从已投递里搜索）
+              <input type="text" id="cal-company-search" placeholder="输入公司名称或岗位关键词…" autocomplete="off">
+            </label>
+            <div id="cal-company-results" class="cal-company-results hidden"></div>
+          </div>
+          <div id="cal-selected-job" class="cal-selected-job hidden"></div>
+          <div class="form-row">
+            <label>事件内容
+              <input type="text" id="cal-event-type" list="cal-event-suggestions" placeholder="比如：二轮面试、测评…">
+            </label>
+          </div>
+          <datalist id="cal-event-suggestions">
+            <option value="笔试">
+            <option value="测评">
+            <option value="一面">
+            <option value="二面">
+            <option value="三面">
+            <option value="HR面">
+            <option value="终面">
+            <option value="谈薪">
+          </datalist>
+          <p id="cal-form-error" class="cal-form-error hidden"></p>
+          <div class="form-actions">
+            <button class="btn" id="cal-cancel-btn">取消</button>
+            <button class="btn btn-primary" id="cal-save-btn">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="applied-view" class="hidden">
+      <div class="view-header">
+        <div><button class="back-link" data-back>← 返回</button><h2>已投递</h2></div>
+        <div class="filters">
+          <select id="applied-filter-cat"><option value="">全部匹配度</option></select>
+          <input type="text" id="applied-search" placeholder="搜索公司…">
+        </div>
+      </div>
+      <div id="applied-list"></div>
+    </div>
+
+    <div id="pending-view" class="hidden">
+      <div class="view-header">
+        <div><button class="back-link" data-back>← 返回</button><h2>未投递</h2></div>
+        <div class="filters">
+          <select id="pending-filter-cat"><option value="">全部匹配度</option></select>
+          <select id="pending-filter-score">
+            <option value="">不限分数</option>
+            <option value="85">85 分以上</option>
+            <option value="80">80 分以上</option>
+            <option value="70">70 分以上</option>
+            <option value="60">60 分以上</option>
+          </select>
+          <select id="pending-filter-priority"><option value="">全部优先级</option></select>
+          <select id="pending-filter-city"><option value="">全部城市</option></select>
+          <input type="text" id="pending-search" placeholder="搜索公司…">
+        </div>
+      </div>
+      <div class="section-title" id="pending-open-title">已确认开放，还没投</div>
+      <div id="pending-open-list"></div>
+      <div class="section-title" id="pending-notopen-title">未开 / 状态不明</div>
+      <div id="pending-notopen-list"></div>
+    </div>
+
+    <div id="ended-view" class="hidden">
+      <div class="view-header">
+        <div><button class="back-link" data-back>← 返回</button><h2>已结束</h2></div>
+        <div class="filters">
+          <input type="text" id="ended-search" placeholder="搜索公司…">
+        </div>
+      </div>
+      <div id="ended-list"></div>
+    </div>
+
+    <div id="other-view" class="hidden">
+      <div class="view-header">
+        <div><button class="back-link" data-back>← 返回</button><h2>已跳过 / 待复核</h2></div>
+        <div class="filters">
+          <input type="text" id="other-search" placeholder="搜索公司…">
+        </div>
+      </div>
+      <div class="section-title" id="other-attention-title">需要你处理</div>
+      <div id="other-attention-list"></div>
+      <div class="section-title" id="other-skipped-title">已跳过</div>
+      <div id="other-skipped-list"></div>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+(function(){
+
+  // ---------- theme ----------
+  const root = document.documentElement;
+  function applyTheme(t) {
+    if (t) root.setAttribute('data-theme', t);
+    else root.removeAttribute('data-theme');
+  }
+  applyTheme(localStorage.getItem('dash-theme'));
+  document.getElementById('theme-toggle').addEventListener('click', () => {
+    const cur = root.getAttribute('data-theme') ||
+      (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('dash-theme', next);
+    applyTheme(next);
+  });
+
+  // ---------- csv parsing ----------
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], field = '', inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i], next = text[i+1];
+      if (inQuotes) {
+        if (c === '"' && next === '"') { field += '"'; i++; }
+        else if (c === '"') { inQuotes = false; }
+        else { field += c; }
+      } else {
+        if (c === '"') { inQuotes = true; }
+        else if (c === ',') { row.push(field); field = ''; }
+        else if (c === '\r') { /* skip */ }
+        else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+        else { field += c; }
+      }
+    }
+    if (field.length || row.length) { row.push(field); rows.push(row); }
+    while (rows.length && rows[rows.length-1].length === 1 && rows[rows.length-1][0] === '') rows.pop();
+    if (!rows.length) return [];
+    const header = rows.shift();
+    return rows.filter(r => !(r.length === 1 && r[0] === '')).map(r => {
+      const obj = {};
+      header.forEach((h, idx) => obj[h] = r[idx] !== undefined ? r[idx] : '');
+      return obj;
+    });
+  }
+
+  // ---------- data ----------
+  const data = { jobPool: [], appLog: [], followUp: [] };
+
+  async function readCSVFile(name) {
+    const res = await fetch('./' + name + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error(name + ' 读取失败 (HTTP ' + res.status + ')');
+    return parseCSV(await res.text());
+  }
+
+  async function loadAll() {
+    const warnEl = document.getElementById('connect-warn');
+    try {
+      data.jobPool = await readCSVFile('job_pool.csv');
+      // Row position in job_pool.csv (excluding header) — this is how the
+      // "mark as ended" action tells the server which row to update.
+      data.jobPool.forEach((r, i) => { r.__rowIndex = i; });
+      data.appLog = await readCSVFile('application_log.csv').catch(() => []);
+      data.followUp = await readCSVFile('follow_up.csv').catch(() => []);
+      // Row position in follow_up.csv (excluding header) — needed to edit/delete a calendar event.
+      data.followUp.forEach((r, i) => { r.__rowIndex = i; });
+    } catch (e) {
+      document.getElementById('connect-title').textContent = '读取数据失败';
+      document.getElementById('connect-desc').textContent = '';
+      warnEl.textContent = e.message + '——请确认是通过本地服务器打开的（双击"启动仪表盘.bat"），而不是直接双击 dashboard.html。';
+      return;
+    }
+    document.getElementById('last-updated').textContent =
+      '最后读取：' + new Date().toLocaleString('zh-CN', {hour12:false});
+    document.getElementById('connect-screen').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    document.getElementById('refresh-btn').classList.remove('hidden');
+    renderHome();
+    renderApplied();
+    renderPending();
+    renderEnded();
+    renderOther();
+    renderCalendar();
+  }
+
+  // ---------- categorization helpers ----------
+  // 匹配度来自 job_pool.csv 的结构化列 match_level，四档取值见
+  // templates/resume_strategy.template.md：强匹配 / 可以投 / 勉强 / 不建议。
+  // 早期版本是从 notes 里正则捞「分类: 第一类」这种自由文本约定，换成显式列的
+  // 理由和 cohort_match_status 一样：自由文本会随着备注变长而误判，而且判断错了
+  // 看起来还很稳定。
+  function category(row) {
+    return (row.match_level || '').trim() || '未评估';
+  }
+  function catChipClass(cat) {
+    if (cat === '强匹配') return 'chip-cat1';
+    if (cat === '可以投') return 'chip-cat2';
+    if (cat === '勉强') return 'chip-cat3';
+    if (cat === '不建议') return 'chip-critical';
+    return '';
+  }
+
+  // ---------- 匹配度百分制 ----------
+  // match_level 那四档是给人一眼扫的，match_score 是它背后的百分制原始分。
+  // 两列并存而不是互相替代：档位用来筛，分数用来在同一档里排序和比较。
+  // 老数据 / 手写行没有这三列，一律优雅降级成"不显示评分"，绝不显示 0 分——
+  // "没评过"和"评了 0 分"是两回事，混在一起就是在编数据。
+  function scoreOf(row) {
+    const raw = (row.match_score || '').trim();
+    if (!raw) return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
+  }
+  // match_breakdown 的写法是 "职责47/50 领域24/25 任职20/25"，三维加起来就是 match_score。
+  // 解析不出来就返回 null，由调用方退化成只显示总分，不去猜三个维度各是多少。
+  const DIMS = [
+    { key: 'duty',   label: '职责匹配', cls: 'seg-duty',   varName: '--series-1' },
+    { key: 'domain', label: '领域匹配', cls: 'seg-domain', varName: '--series-2' },
+    { key: 'req',    label: '任职要求', cls: 'seg-req',    varName: '--series-3' },
+  ];
+  function parseBreakdown(row) {
+    const m = (row.match_breakdown || '').match(/职责\s*(\d+)\s*\/\s*(\d+)\D+领域\s*(\d+)\s*\/\s*(\d+)\D+任职\s*(\d+)\s*\/\s*(\d+)/);
+    if (!m) return null;
+    return DIMS.map((d, i) => ({ ...d, got: Number(m[1 + i * 2]), max: Number(m[2 + i * 2]) }));
+  }
+  // 卡片头部：一个大号数字 + 一条分段进度条。条子总长按百分制铺满 100%，
+  // 所以"条有多长"就是"得了多少分"，段长就是该维度实际拿到的分。
+  function scoreRowHTML(row) {
+    const score = scoreOf(row);
+    if (score === null) return '';
+    const dims = parseBreakdown(row);
+    const segs = dims
+      ? dims.map(d => `<div class="score-seg ${d.cls}" style="width:${d.got}%"></div>`).join('')
+      : `<div class="score-seg seg-duty" style="width:${Math.max(0, Math.min(100, score))}%"></div>`;
+    const legend = dims
+      ? dims.map(d => `<span><i class="dot" style="background:var(${d.varName})"></i>${esc(d.label)} ${d.got}/${d.max}</span>`).join('<span class="sep">·</span>')
+      : '<span>无维度分解</span>';
+    return `
+      <div class="score-row">
+        <div class="score-num">${score}<span class="unit">/100</span></div>
+        <div class="score-bar" title="${esc(row.match_breakdown || '')}">${segs}</div>
+        <div class="score-legend">${legend}</div>
+      </div>`;
+  }
+  // 展开区：每个维度单独一条，按各自满分归一化。总条上看不出"领域只拿了 10/25"，
+  // 这里能——分低到底低在哪一维，是决定要不要改简历的关键信息。
+  function scoreDetailHTML(row) {
+    const score = scoreOf(row);
+    if (score === null) return '';
+    const dims = parseBreakdown(row);
+    const bars = dims ? `
+      <dt>得分构成</dt>
+      <dd class="dim-list">${dims.map(d => `
+        <div class="dim">
+          <div class="dim-label">${esc(d.label)}</div>
+          <div class="dim-track"><div class="dim-fill" style="width:${d.max ? (d.got / d.max * 100) : 0}%;background:var(${d.varName})"></div></div>
+          <div class="dim-val">${d.got}/${d.max}</div>
+        </div>`).join('')}</dd>` : '';
+    // match_basis 是这个分数唯一的解释来源，指回 JD 原文的具体某一条。
+    // 没有它，分数就只是个没法追问的数字，所以缺失时明说缺失。
+    const basis = (row.match_basis || '').trim();
+    return bars + `<dt>评分依据</dt><dd>${basis ? esc(basis) : '未记录评分依据 —— 这个分数无法追溯到 JD 原文，别只凭它做决定'}</dd>`;
+  }
+  // "已确认开放" used to be guessed from free-text notes/next_action with
+  // keyword + negation regex. That heuristic rots into false positives once
+  // notes get longer and more nuanced (e.g. a phrase containing both "开放"
+  // and "未开" in the same sentence), and worse, it looks "stable" even when
+  // wrong because the guess doesn't change when the real-world fact does.
+  // Read the structured job_pool.csv column `cohort_match_status`
+  // (Yes/Unclear/No) instead — this column is explicitly set by the agent or
+  // the user after each recheck, so it only changes when the underlying fact
+  // actually changes.
+  function isCycleOpen(row) {
+    return row.cohort_match_status === 'Yes';
+  }
+
+  // 看板明确认领的 status。任何不在这份清单里的值——Skipped、Blocked、
+  // Pending confirmation、拼错的、以及空字符串——都会落进「已跳过 / 待复核」，
+  // 而不是从看板上凭空消失。尤其是 Pending confirmation：安全边界要求
+  // "点了提交但没看到确认"必须这么记，这种记录绝对不能看不见。
+  const KNOWN_STATUS = ['Submitted', 'Offer', 'Rejected', 'Pending', 'Needs user'];
+  function isOtherStatus(row) {
+    return !KNOWN_STATUS.includes(row.status);
+  }
+  function esc(s) {
+    return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  // JD 全文存成单独的文件（materials/jd/<公司>_<岗位ID>.txt），job_pool.csv 只存
+  // 路径——JD 动辄上千字，塞进 CSV 单元格会把表格撑到没法看。
+  function jdPathFor(r) {
+    return (r.jd_path || '').trim();
+  }
+  // server.js 把仓库根的 materials/ 挂到 /materials 下，所以 jd_path 可以点开看原文。
+  // 没有 jd_path 就只出提示文字，不给一个点了 404 的假链接。
+  function jdLinkHTML(r) {
+    const p = jdPathFor(r);
+    if (!p) return '暂未记录，可在 job_pool.csv 的 jd_path 列补上 JD 原文路径';
+    if (!p.startsWith('materials/')) return esc(p);
+    return `<a href="/${esc(p)}" target="_blank" rel="noopener">${esc(p)}</a>`;
+  }
+  // 岗位标题直接点开原始招聘页面：没有 job_url 时退回纯文本，不造假链接。
+  function jobTitleHTML(r, text) {
+    const t = esc(text);
+    return r.job_url
+      ? `<a class="title-link" href="${esc(r.job_url)}" target="_blank" rel="noopener">${t}<span class="ext">↗</span></a>`
+      : t;
+  }
+  // ---------- 按 JD 定制简历 ----------
+  // 看板是只读静态页，没有调用 agent 的通道，所以这里不做"点了就自动改简历"的假按钮。
+  // 真正能用的做法：把一句完整的指令拷进剪贴板，用户粘给 agent 就能直接开工。
+  // 指令里带上公司/岗位/岗位 ID/JD 原文路径，agent 不用再回来问是哪个岗位。
+  function tailorCmdFor(r) {
+    const bits = [`按 JD 定制简历：${r.company || ''} ${r.job_title || ''}`.trim()];
+    if (r.job_id) bits.push(`岗位 ID ${r.job_id}`);
+    const p = jdPathFor(r);
+    if (p) bits.push(`JD 原文在 ${p}`);
+    if (r.job_url) bits.push(r.job_url);
+    return bits.join('，');
+  }
+  // 没有 JD 原文就不给这个入口——没有 JD 的"定制"只能靠岗位名称猜，
+  // 那不是定制（理由见 references/resume-tailoring.md 的前置条件）。
+  function tailorBlockHTML(r) {
+    if (!jdPathFor(r)) {
+      return `<div class="tailor-row"><div class="tailor-hint">
+        没有 JD 原文，暂不能按 JD 定制简历。先把 JD 正文存到 materials/jd/ 下，
+        并在 job_pool.csv 的 jd_path 列填上路径。</div></div>`;
+    }
+    return `<div class="tailor-row">
+      <button class="btn tailor-btn">按 JD 定制简历</button>
+      <div class="tailor-hint">点击复制下面这句话，粘给 agent 即可开始。agent 会读 JD 原文和你的经历库，
+        给出一份改动清单（含缺口），你确认后才落盘。
+        <code class="tailor-cmd">${esc(tailorCmdFor(r))}</code></div>
+    </div>`;
+  }
+  function bindTailor(card, r) {
+    const btn = card.querySelector('.tailor-btn');
+    if (!btn) return;
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();   // 别把卡片的展开/收起也一起触发了
+      const cmd = tailorCmdFor(r);
+      let ok = false;
+      try {
+        // localhost 算 secure context，clipboard 一般可用；不可用时退回 execCommand。
+        await navigator.clipboard.writeText(cmd);
+        ok = true;
+      } catch (err) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = cmd;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (e2) { ok = false; }
+      }
+      // 复制失败就说失败，别显示"已复制"骗人——下面那行指令本来就看得见，可以手动选。
+      btn.textContent = ok ? '已复制，粘给 agent' : '复制失败，请手动选下面那行';
+      btn.disabled = true;
+      setTimeout(() => { btn.textContent = '按 JD 定制简历'; btn.disabled = false; }, 2500);
+    });
+  }
+  function followUpsFor(company) {
+    return data.followUp
+      .filter(f => f.company === company)
+      .sort((a,b) => (a.date||'').localeCompare(b.date||''));
+  }
+  function logsFor(company) {
+    return data.appLog.filter(a => a.company === company);
+  }
+  // 投递日期的真实来源是 application_log.csv 的 attempt_date（实际点击提交那天），
+  // 不是 job_pool.csv 的 date_added（把职位加进池子那天）——两者常常不是同一天
+  // （比如先加入池子，几天后卡点/等用户处理完才真正点提交）。取该公司最新一条
+  // 投递记录的 attempt_date；只有在完全没有日志时才退回 date_added 兜底。
+  function submittedDateFor(r) {
+    const logs = logsFor(r.company);
+    if (logs.length) return logs[logs.length - 1].attempt_date || r.date_added;
+    return r.date_added;
+  }
+  function submissionMode(company) {
+    const logs = logsFor(company);
+    if (!logs.length) return { label: '记录方式未知', cls: '' };
+    const l = logs[logs.length-1];
+    const blob = (l.submission_evidence||'') + (l.notes||'');
+    if (blob.indexOf('用户自行') !== -1) return { label: '用户自行投递（未经工具核实）', cls: 'chip-user' };
+    return { label: 'Claude 浏览器操作（有截图/URL证据）', cls: 'chip-agent' };
+  }
+  function currentStage(r) {
+    // current_stage on job_pool.csv is set verbatim from the calendar's
+    // event-content field (see saveCalendarEvent) — prefer it once set,
+    // since it's a direct user action rather than a guess. Fall back to the
+    // older follow_up-derived text for rows that predate that column.
+    if (r.current_stage && r.current_stage.trim()) return r.current_stage;
+    const fu = followUpsFor(r.company);
+    if (!fu.length) return '已投递，等待中';
+    const last = fu[fu.length-1];
+    return (last.event_type ? last.event_type + '：' : '') + (last.next_action || last.status || '进行中');
+  }
+
+  // ---------- home tiles ----------
+  function renderHome() {
+    const applied = data.jobPool.filter(r => r.status === 'Submitted');
+    const ended = data.jobPool.filter(r => r.status === 'Offer' || r.status === 'Rejected');
+    const pending = data.jobPool.filter(r => r.status === 'Pending' || r.status === 'Needs user');
+    const other = data.jobPool.filter(isOtherStatus);
+    document.getElementById('tile-applied').textContent = applied.length;
+    document.getElementById('tile-pending').textContent = pending.length;
+    document.getElementById('tile-ended').textContent = ended.length;
+    document.getElementById('tile-other').textContent = other.length;
+    renderDistribution();
+  }
+
+  // 整池的匹配度分布。分母是 job_pool.csv 的全部行，不是"评过分的那些行"——
+  // 把没评分的行从分母里悄悄拿掉，会让分布看起来比实际乐观，所以未评估单独占一段。
+  function renderDistribution() {
+    const block = document.getElementById('dist-block');
+    const rows = data.jobPool;
+    const scored = rows.filter(r => scoreOf(r) !== null);
+    if (!scored.length) { block.classList.add('hidden'); document.getElementById('dist-title').classList.add('hidden'); return; }
+
+    const BANDS = [
+      { label: '85+ 强匹配', test: s => s >= 85, color: 'var(--series-1)' },
+      { label: '70–84 可以投', test: s => s >= 70 && s < 85, color: 'var(--series-2)' },
+      { label: '60–69 勉强', test: s => s >= 60 && s < 70, color: 'var(--series-3)' },
+      { label: '60 以下 不建议', test: s => s < 60, color: 'var(--status-critical)' },
+    ];
+    const counts = BANDS.map(b => scored.filter(r => b.test(scoreOf(r))).length);
+    const unscored = rows.length - scored.length;
+    const total = rows.length;
+
+    document.getElementById('dist-bar').innerHTML =
+      BANDS.map((b, i) => counts[i]
+        ? `<div style="width:${counts[i] / total * 100}%;background:${b.color}" title="${b.label}：${counts[i]}"></div>` : '').join('') +
+      (unscored ? `<div style="width:${unscored / total * 100}%;background:var(--series-x)" title="未评估：${unscored}"></div>` : '');
+
+    document.getElementById('dist-legend').innerHTML =
+      BANDS.map((b, i) => `<span><i class="dot" style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${b.color};margin-right:5px;vertical-align:middle"></i>${b.label} ${counts[i]}</span>`).join('') +
+      (unscored ? `<span><i class="dot" style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--series-x);margin-right:5px;vertical-align:middle"></i>未评估 ${unscored}</span>` : '');
+
+    const worth = counts[0] + counts[1];
+    document.getElementById('dist-note').textContent =
+      `共 ${total} 个岗位，其中 ${scored.length} 个已评分；70 分以上值得投的有 ${worth} 个。` +
+      `分数 = 职责匹配 50 + 领域匹配 25 + 任职要求匹配 25，每一分都能在岗位卡片的「评分依据」里追回 JD 原文。` +
+      (unscored ? ` 另有 ${unscored} 个岗位还没评分，没有计入上面的档位。` : '');
+  }
+
+  // ---------- card builder ----------
+  function cardEl(html) {
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.innerHTML = html;
+    div.addEventListener('click', (e) => {
+      if (e.target.tagName === 'A') return;
+      div.classList.toggle('open');
+    });
+    return div;
+  }
+
+  // ---------- mark ended ----------
+  async function markEnded(r, status, btn) {
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/update-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rowIndex: r.__rowIndex, company: r.company, job_title: r.job_title, status }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.ok) throw new Error(result.error || ('HTTP ' + res.status));
+      location.reload(); // same full-reload pattern as the refresh button, so home tiles / applied / ended all recompute together
+    } catch (e) {
+      alert('更新失败：' + e.message);
+      btn.disabled = false;
+    }
+  }
+
+  // ---------- applied view ----------
+  function renderApplied() {
+    const listEl = document.getElementById('applied-list');
+    const catSel = document.getElementById('applied-filter-cat');
+    const search = document.getElementById('applied-search');
+
+    let rows = data.jobPool.filter(r => r.status === 'Submitted');
+
+    // populate category filter once
+    if (catSel.options.length <= 1) {
+      const cats = [...new Set(rows.map(category))].sort();
+      cats.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; catSel.appendChild(o); });
+    }
+
+    function draw() {
+      let filtered = rows.slice();
+      if (catSel.value) filtered = filtered.filter(r => category(r) === catSel.value);
+      if (search.value.trim()) {
+        const q = search.value.trim().toLowerCase();
+        filtered = filtered.filter(r => (r.company||'').toLowerCase().includes(q));
+      }
+      filtered.sort((a,b) => (submittedDateFor(b)||'').localeCompare(submittedDateFor(a)||''));
+
+      listEl.innerHTML = '';
+      if (!filtered.length) { listEl.innerHTML = '<div class="empty">没有匹配的记录</div>'; return; }
+
+      filtered.forEach(r => {
+        const cat = category(r);
+        const mode = submissionMode(r.company);
+        const stage = currentStage(r);
+        const fu = followUpsFor(r.company);
+        const timeline = fu.map(f => `<div class="timeline-item">${esc(f.date)} — ${esc(f.event_type)}：${esc(f.status)} ${esc(f.next_action)}</div>`).join('') || '<div class="timeline-item">暂无跟进记录</div>';
+        const jdPath = jdPathFor(r);
+
+        const html = `
+          <div class="card-top">
+            <div>
+              <div class="card-title">${esc(r.company)} · ${jobTitleHTML(r, r.job_title)}</div>
+              <div class="card-sub">${esc(stage)}</div>
+              <div class="tags">
+                <span class="chip ${catChipClass(cat)}">${esc(cat)}</span>
+                <span class="chip ${mode.cls}">${esc(mode.label)}</span>
+              </div>
+              ${scoreRowHTML(r)}
+            </div>
+            <div class="card-right">投递于 ${esc(submittedDateFor(r))}</div>
+          </div>
+          <div class="detail">
+            <dt>职位/城市</dt><dd>${esc(r.job_title)} · ${esc(r.location)}</dd>
+            ${r.recruit_program ? `<dt>招聘项目</dt><dd>${esc(r.recruit_program)}</dd>` : ''}
+            ${r.job_id ? `<dt>岗位 ID</dt><dd>${esc(r.job_id)}</dd>` : ''}
+            <dt>岗位描述（JD）</dt><dd>${jdLinkHTML(r)}</dd>
+            ${scoreDetailHTML(r)}
+            <dt>备注</dt><dd>${esc(r.notes)}</dd>
+            <dt>下一步</dt><dd>${esc(r.next_action)}</dd>
+            ${r.job_url ? `<dt>链接</dt><dd><a href="${esc(r.job_url)}" target="_blank" rel="noopener">${esc(r.job_url)}</a></dd>` : ''}
+            <dt>跟进时间线</dt><dd>${timeline}</dd>
+            ${tailorBlockHTML(r)}
+            <div class="end-progress">
+              <button class="btn end-trigger">进度已结束</button>
+              <div class="end-choices hidden">
+                <button class="btn btn-good end-choice" data-status="Offer">已通过</button>
+                <button class="btn btn-bad end-choice" data-status="Rejected">已被挂</button>
+              </div>
+            </div>
+          </div>`;
+        const card = cardEl(html);
+        bindTailor(card, r);
+        const endTrigger = card.querySelector('.end-trigger');
+        const endChoices = card.querySelector('.end-choices');
+        endTrigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          endChoices.classList.toggle('hidden');
+        });
+        card.querySelectorAll('.end-choice').forEach(choiceBtn => {
+          choiceBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            markEnded(r, choiceBtn.dataset.status, choiceBtn);
+          });
+        });
+        listEl.appendChild(card);
+      });
+    }
+    catSel.onchange = draw;
+    search.oninput = draw;
+    draw();
+  }
+
+  // ---------- pending view ----------
+  function renderPending() {
+    const openEl = document.getElementById('pending-open-list');
+    const notOpenEl = document.getElementById('pending-notopen-list');
+    const catSel = document.getElementById('pending-filter-cat');
+    const prioSel = document.getElementById('pending-filter-priority');
+    const citySel = document.getElementById('pending-filter-city');
+    const scoreSel = document.getElementById('pending-filter-score');
+    const search = document.getElementById('pending-search');
+
+    let rows = data.jobPool.filter(r => r.status === 'Pending' || r.status === 'Needs user');
+
+    if (catSel.options.length <= 1) {
+      [...new Set(rows.map(category))].sort().forEach(c => { const o=document.createElement('option'); o.value=c; o.textContent=c; catSel.appendChild(o); });
+    }
+    if (prioSel.options.length <= 1) {
+      [...new Set(rows.map(r => r.priority).filter(Boolean))].sort().forEach(p => { const o=document.createElement('option'); o.value=p; o.textContent=p; prioSel.appendChild(o); });
+    }
+    if (citySel.options.length <= 1) {
+      [...new Set(rows.map(r => r.location).filter(Boolean))].sort().forEach(c => { const o=document.createElement('option'); o.value=c; o.textContent=c; citySel.appendChild(o); });
+    }
+
+    function rowCard(r) {
+      const cat = category(r);
+      const summary = (r.next_action || '').split(/[；;]/)[0];
+      const unclearChip = r.cohort_match_status === 'Unclear' ? '<span class="chip chip-warning">届别状态不明确，需人工复核</span>' : '';
+      const deadlineChip = r.deadline ? `<span class="chip chip-warning">截止 ${esc(r.deadline)}</span>` : '';
+      const html = `
+        <div class="card-top">
+          <div>
+            <div class="card-title">${esc(r.company)}</div>
+            <div class="card-sub">${jobTitleHTML(r, r.job_title)} · ${esc(r.location)}</div>
+            <div class="tags">
+              <span class="chip ${catChipClass(cat)}">${esc(cat)}</span>
+              <span class="chip">优先级 ${esc(r.priority)}</span>
+              ${deadlineChip}
+              ${unclearChip}
+            </div>
+            ${scoreRowHTML(r)}
+          </div>
+          <div class="card-right">${esc(summary)}</div>
+        </div>
+        <div class="detail">
+          ${r.recruit_program ? `<dt>招聘项目</dt><dd>${esc(r.recruit_program)}</dd>` : ''}
+          ${r.job_id ? `<dt>岗位 ID</dt><dd>${esc(r.job_id)}</dd>` : ''}
+          ${r.jd_path ? `<dt>JD 原文</dt><dd>${jdLinkHTML(r)}</dd>` : ''}
+          ${scoreDetailHTML(r)}
+          <dt>下一步</dt><dd>${esc(r.next_action)}</dd>
+          <dt>备注</dt><dd>${esc(r.notes)}</dd>
+          ${r.job_url ? `<dt>链接</dt><dd><a href="${esc(r.job_url)}" target="_blank" rel="noopener">${esc(r.job_url)}</a></dd>` : ''}
+          ${tailorBlockHTML(r)}
+        </div>`;
+      const card = cardEl(html);
+      bindTailor(card, r);
+      return card;
+    }
+
+    function draw() {
+      let filtered = rows.slice();
+      if (catSel.value) filtered = filtered.filter(r => category(r) === catSel.value);
+      if (prioSel.value) filtered = filtered.filter(r => r.priority === prioSel.value);
+      if (citySel.value) filtered = filtered.filter(r => r.location === citySel.value);
+      // 按分数下限筛。没评过分的行在这里会被排除，因为"分数未知"没法保证它高于门槛
+      // ——宁可让用户主动切回"不限分数"看到它，也不要把未知当成达标混进结果里。
+      if (scoreSel.value) {
+        const min = Number(scoreSel.value);
+        filtered = filtered.filter(r => { const s = scoreOf(r); return s !== null && s >= min; });
+      }
+      if (search.value.trim()) {
+        const q = search.value.trim().toLowerCase();
+        filtered = filtered.filter(r => (r.company||'').toLowerCase().includes(q));
+      }
+      // 高分在前；没评分的沉到最后，而不是当成 0 分排在"不建议"里面。
+      filtered.sort((a, b) => {
+        const sa = scoreOf(a), sb = scoreOf(b);
+        if (sa === null && sb === null) return 0;
+        if (sa === null) return 1;
+        if (sb === null) return -1;
+        return sb - sa;
+      });
+      const openRows = filtered.filter(isCycleOpen);
+      const notOpenRows = filtered.filter(r => !isCycleOpen(r));
+
+      document.getElementById('pending-open-title').textContent = `已确认开放，还没投（${openRows.length}）`;
+      document.getElementById('pending-notopen-title').textContent = `未开 / 状态不明（${notOpenRows.length}）`;
+
+      openEl.innerHTML = '';
+      notOpenEl.innerHTML = '';
+      openEl.innerHTML = openRows.length ? '' : '<div class="empty">没有匹配的记录</div>';
+      notOpenEl.innerHTML = notOpenRows.length ? '' : '<div class="empty">没有匹配的记录</div>';
+      openRows.forEach(r => openEl.appendChild(rowCard(r)));
+      notOpenRows.forEach(r => notOpenEl.appendChild(rowCard(r)));
+    }
+    catSel.onchange = draw; prioSel.onchange = draw; citySel.onchange = draw;
+    scoreSel.onchange = draw; search.oninput = draw;
+    draw();
+  }
+
+  // ---------- ended view ----------
+  function renderEnded() {
+    const listEl = document.getElementById('ended-list');
+    const search = document.getElementById('ended-search');
+    let rows = data.jobPool.filter(r => r.status === 'Offer' || r.status === 'Rejected');
+
+    function draw() {
+      let filtered = rows.slice();
+      if (search.value.trim()) {
+        const q = search.value.trim().toLowerCase();
+        filtered = filtered.filter(r => (r.company||'').toLowerCase().includes(q));
+      }
+      filtered.sort((a,b) => (a.status === 'Offer' ? -1 : 1) - (b.status === 'Offer' ? -1 : 1));
+
+      listEl.innerHTML = '';
+      if (!filtered.length) { listEl.innerHTML = '<div class="empty">暂无已结束的投递</div>'; return; }
+      filtered.forEach(r => {
+        const cat = category(r);
+        const resultChip = r.status === 'Offer'
+          ? '<span class="chip chip-good">🟢 Offer</span>'
+          : '<span class="chip chip-critical">已挂</span>';
+        const jdPath = jdPathFor(r);
+        const html = `
+          <div class="card-top">
+            <div>
+              <div class="card-title">${esc(r.company)} · ${jobTitleHTML(r, r.job_title)}</div>
+              <div class="tags">
+                <span class="chip ${catChipClass(cat)}">${esc(cat)}</span>
+                ${resultChip}
+              </div>
+            </div>
+            <div class="card-right">${esc(submittedDateFor(r))}</div>
+          </div>
+          <div class="detail">
+            <dt>岗位描述（JD）</dt><dd>${jdPath ? esc(jdPath) : '暂未记录'}</dd>
+            <dt>备注</dt><dd>${esc(r.notes)}</dd>
+          </div>`;
+        listEl.appendChild(cardEl(html));
+      });
+    }
+    search.oninput = draw;
+    draw();
+  }
+
+  // ---------- skipped / needs-review view ----------
+  function renderOther() {
+    const attentionEl = document.getElementById('other-attention-list');
+    const skippedEl = document.getElementById('other-skipped-list');
+    const search = document.getElementById('other-search');
+
+    let rows = data.jobPool.filter(isOtherStatus);
+
+    function rowCard(r, needsAttention) {
+      const cat = category(r);
+      const statusChip = `<span class="chip ${needsAttention ? 'chip-critical' : ''}">${esc(r.status || '状态为空')}</span>`;
+      const rawSummary = needsAttention ? (r.next_action || r.blocker || '') : (r.skip_reason || '');
+      // 卡片右侧只放一句摘要，跳过原因往往写得很长，完整内容在展开区里。
+      const summary = rawSummary.length > 40 ? rawSummary.slice(0, 40) + '…' : rawSummary;
+      const html = `
+        <div class="card-top">
+          <div>
+            <div class="card-title">${esc(r.company)}</div>
+            <div class="card-sub">${jobTitleHTML(r, r.job_title)} · ${esc(r.location)}</div>
+            <div class="tags">
+              ${statusChip}
+              <span class="chip ${catChipClass(cat)}">${esc(cat)}</span>
+            </div>
+            ${scoreRowHTML(r)}
+          </div>
+          <div class="card-right">${esc(summary)}</div>
+        </div>
+        <div class="detail">
+          ${r.job_id ? `<dt>岗位 ID</dt><dd>${esc(r.job_id)}</dd>` : ''}
+          ${r.jd_path ? `<dt>JD 原文</dt><dd>${jdLinkHTML(r)}</dd>` : ''}
+          ${r.skip_reason ? `<dt>跳过原因</dt><dd>${esc(r.skip_reason)}</dd>` : ''}
+          ${scoreDetailHTML(r)}
+          ${r.blocker ? `<dt>卡在哪</dt><dd>${esc(r.blocker)}</dd>` : ''}
+          ${r.next_action ? `<dt>下一步</dt><dd>${esc(r.next_action)}</dd>` : ''}
+          ${r.notes ? `<dt>备注</dt><dd>${esc(r.notes)}</dd>` : ''}
+          ${r.job_url ? `<dt>链接</dt><dd><a href="${esc(r.job_url)}" target="_blank" rel="noopener">${esc(r.job_url)}</a></dd>` : ''}
+        </div>`;
+      return cardEl(html);
+    }
+
+    function draw() {
+      let filtered = rows.slice();
+      if (search.value.trim()) {
+        const q = search.value.trim().toLowerCase();
+        filtered = filtered.filter(r => (r.company||'').toLowerCase().includes(q));
+      }
+      // Skipped 是已经想清楚、主动放弃的，属于存档；其余（Blocked、
+      // Pending confirmation、状态写错、状态为空）都是还没了结的，排在上面。
+      const skippedRows = filtered.filter(r => r.status === 'Skipped');
+      const attentionRows = filtered.filter(r => r.status !== 'Skipped');
+      // 已跳过的按分从高到低排：万一投递季后期要回头捞，最接近门槛的那几个先看到。
+      skippedRows.sort((a, b) => {
+        const sa = scoreOf(a), sb = scoreOf(b);
+        if (sa === null && sb === null) return 0;
+        if (sa === null) return 1;
+        if (sb === null) return -1;
+        return sb - sa;
+      });
+
+      document.getElementById('other-attention-title').textContent = `需要你处理（${attentionRows.length}）`;
+      document.getElementById('other-skipped-title').textContent = `已跳过（${skippedRows.length}）`;
+
+      attentionEl.innerHTML = attentionRows.length ? '' : '<div class="empty">没有待处理的记录</div>';
+      skippedEl.innerHTML = skippedRows.length ? '' : '<div class="empty">还没有跳过的岗位</div>';
+      attentionRows.forEach(r => attentionEl.appendChild(rowCard(r, true)));
+      skippedRows.forEach(r => skippedEl.appendChild(rowCard(r, false)));
+    }
+    search.oninput = draw;
+    draw();
+  }
+
+  // ---------- calendar ----------
+  let calSelectedJob = null;   // job_pool row the form currently has selected
+  let calEditingRowIndex = null; // follow_up.csv rowIndex when editing an existing event, null when adding
+
+  function ymd(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function dayLabel(d, isToday) {
+    const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    const label = (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + weekdays[d.getDay()];
+    return isToday ? '今天 · ' + label : label;
+  }
+
+  function renderCalendar() {
+    const weekEl = document.getElementById('calendar-week');
+    weekEl.innerHTML = '';
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(today);
+      d.setDate(d.getDate() + i);
+      const iso = ymd(d);
+      const dayEvents = data.followUp
+        .filter(f => f.date === iso)
+        .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+      const dayEl = document.createElement('div');
+      dayEl.className = 'calendar-day' + (i === 0 ? ' is-today' : '');
+      const header = document.createElement('div');
+      header.className = 'calendar-day-header';
+      header.textContent = dayLabel(d, i === 0);
+      dayEl.appendChild(header);
+
+      if (!dayEvents.length) {
+        const empty = document.createElement('div');
+        empty.className = 'calendar-empty-day';
+        empty.textContent = '无安排';
+        dayEl.appendChild(empty);
+      } else {
+        dayEvents.forEach(ev => {
+          const evEl = document.createElement('div');
+          evEl.className = 'calendar-event';
+          evEl.innerHTML =
+            '<div><span class="calendar-event-time">' + esc(ev.time) + '</span> ' + esc(ev.company) + '</div>' +
+            '<div>' + esc(ev.job_title) + ' · ' + esc(ev.event_type) + '</div>' +
+            '<div class="calendar-event-actions"><button data-act="edit">编辑</button><button data-act="delete">删除</button></div>';
+          evEl.querySelector('[data-act="edit"]').addEventListener('click', () => openCalendarForm(ev));
+          evEl.querySelector('[data-act="delete"]').addEventListener('click', () => deleteCalendarEvent(ev));
+          dayEl.appendChild(evEl);
+        });
+      }
+      weekEl.appendChild(dayEl);
+    }
+  }
+
+  function resetCalendarForm() {
+    document.getElementById('cal-date').value = '';
+    document.getElementById('cal-time').value = '';
+    document.getElementById('cal-company-search').value = '';
+    document.getElementById('cal-event-type').value = '';
+    document.getElementById('cal-form-error').classList.add('hidden');
+    document.getElementById('cal-company-results').classList.add('hidden');
+    document.getElementById('cal-selected-job').classList.add('hidden');
+    calSelectedJob = null;
+    calEditingRowIndex = null;
+  }
+
+  function selectCalendarJob(r) {
+    calSelectedJob = r;
+    document.getElementById('cal-company-search').value = r.company + ' · ' + r.job_title;
+    document.getElementById('cal-company-results').classList.add('hidden');
+    const sel = document.getElementById('cal-selected-job');
+    sel.textContent = '已选择：' + r.company + ' · ' + r.job_title;
+    sel.classList.remove('hidden');
+  }
+
+  function openCalendarForm(existingEvent) {
+    resetCalendarForm();
+    document.getElementById('calendar-form').classList.remove('hidden');
+    if (existingEvent) {
+      calEditingRowIndex = existingEvent.__rowIndex;
+      document.getElementById('cal-date').value = existingEvent.date;
+      document.getElementById('cal-time').value = existingEvent.time;
+      document.getElementById('cal-event-type').value = existingEvent.event_type;
+      const jobRow = data.jobPool.find(r => r.company === existingEvent.company && r.job_title === existingEvent.job_title && r.status === 'Submitted');
+      if (jobRow) {
+        selectCalendarJob(jobRow);
+      } else {
+        const sel = document.getElementById('cal-selected-job');
+        sel.textContent = '找不到对应的"已投递"岗位了（可能状态已变化）— 需要重新搜索选择';
+        sel.classList.remove('hidden');
+      }
+    }
+  }
+
+  function searchCalendarCompanies(q) {
+    const resultsEl = document.getElementById('cal-company-results');
+    const query = q.trim().toLowerCase();
+    if (!query) { resultsEl.classList.add('hidden'); resultsEl.innerHTML = ''; return; }
+    const pool = data.jobPool.filter(r => r.status === 'Submitted');
+    const matches = pool.filter(r =>
+      (r.company || '').toLowerCase().includes(query) || (r.job_title || '').toLowerCase().includes(query)
+    ).slice(0, 8);
+    resultsEl.innerHTML = '';
+    if (!matches.length) {
+      resultsEl.innerHTML = '<div style="padding:8px 10px;font-size:12px;color:var(--text-muted);">没有匹配"已投递"里的公司/岗位</div>';
+      resultsEl.classList.remove('hidden');
+      return;
+    }
+    matches.forEach(r => {
+      const btn = document.createElement('button');
+      btn.textContent = r.company + ' · ' + r.job_title;
+      btn.addEventListener('click', () => selectCalendarJob(r));
+      resultsEl.appendChild(btn);
+    });
+    resultsEl.classList.remove('hidden');
+  }
+
+  async function saveCalendarEvent() {
+    const errEl = document.getElementById('cal-form-error');
+    errEl.classList.add('hidden');
+    const date = document.getElementById('cal-date').value;
+    const time = document.getElementById('cal-time').value;
+    const event_type = document.getElementById('cal-event-type').value.trim();
+    if (!date || !time || !event_type || !calSelectedJob) {
+      errEl.textContent = '日期、时间、公司/岗位、事件内容都要填';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    const saveBtn = document.getElementById('cal-save-btn');
+    saveBtn.disabled = true;
+    try {
+      const isEdit = calEditingRowIndex !== null;
+      const body = isEdit
+        ? { followUpRowIndex: calEditingRowIndex, jobRowIndex: calSelectedJob.__rowIndex, company: calSelectedJob.company, job_title: calSelectedJob.job_title, date, time, event_type }
+        : { jobRowIndex: calSelectedJob.__rowIndex, company: calSelectedJob.company, job_title: calSelectedJob.job_title, date, time, event_type };
+      const res = await fetch(isEdit ? '/api/calendar/update' : '/api/calendar/add', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.ok) throw new Error(result.error || ('HTTP ' + res.status));
+      location.reload(); // same full-reload pattern as elsewhere in this dashboard
+    } catch (e) {
+      errEl.textContent = '保存失败：' + e.message;
+      errEl.classList.remove('hidden');
+      saveBtn.disabled = false;
+    }
+  }
+
+  async function deleteCalendarEvent(ev) {
+    if (!confirm('删除这条日程：' + ev.date + ' ' + ev.time + ' ' + ev.company + ' · ' + ev.event_type + '？')) return;
+    try {
+      const res = await fetch('/api/calendar/delete', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ followUpRowIndex: ev.__rowIndex, company: ev.company, job_title: ev.job_title, event_type: ev.event_type, date: ev.date, time: ev.time }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.ok) throw new Error(result.error || ('HTTP ' + res.status));
+      location.reload();
+    } catch (e) {
+      alert('删除失败：' + e.message);
+    }
+  }
+
+  document.getElementById('calendar-add-btn').addEventListener('click', () => openCalendarForm(null));
+  document.getElementById('cal-cancel-btn').addEventListener('click', () => {
+    document.getElementById('calendar-form').classList.add('hidden');
+    resetCalendarForm();
+  });
+  document.getElementById('cal-save-btn').addEventListener('click', saveCalendarEvent);
+  document.getElementById('cal-company-search').addEventListener('input', (e) => {
+    calSelectedJob = null;
+    document.getElementById('cal-selected-job').classList.add('hidden');
+    searchCalendarCompanies(e.target.value);
+  });
+  document.addEventListener('click', (e) => {
+    const input = document.getElementById('cal-company-search');
+    const results = document.getElementById('cal-company-results');
+    if (e.target !== input && !results.contains(e.target)) results.classList.add('hidden');
+  });
+
+  // ---------- navigation ----------
+  function showView(name) {
+    ['home','applied','pending','ended','other'].forEach(v => {
+      document.getElementById(v + '-view').classList.toggle('hidden', v !== name);
+    });
+  }
+  document.querySelectorAll('.tile').forEach(t => t.addEventListener('click', () => showView(t.dataset.view)));
+  document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => showView('home')));
+
+  // ---------- load / refresh ----------
+  const refreshBtn = document.getElementById('refresh-btn');
+  // 整页重新加载而不是只调 loadAll()：如果 dashboard.html 本身的代码被改过
+  // （比如这次修的投递日期字段来源），只刷新 CSV 数据看不到效果，必须连页面
+  // 的 JS 一起重新拉取，否则浏览器里跑的还是改之前缓存在内存里的旧逻辑。
+  refreshBtn.addEventListener('click', () => location.reload());
+
+  loadAll();
+
+})();
+</script>
+
+</body>
+</html>
