@@ -44,6 +44,11 @@ cd qiuzhao
 
 需要 Node.js 18 或更高版本；脚本本身不需要 `npm install`。
 
+如果你拿到的是 ZIP 包：将压缩包解压为 `qiuzhao/` 文件夹，并把它放到
+MiniMax Code 的 skills 目录（例如 `~/.minimax/skills/qiuzhao`）；Windows 可放在
+`%USERPROFILE%\\.minimax\\skills\\qiuzhao`。解压后保持 `SKILL.md` 位于文件夹第一层，
+不要把 ZIP 本身或外层重复目录名当作 Skill 路径。
+
 ### 2. 准备独立工作目录
 
 不要把真实简历和运行结果放进 Skill 仓库。另建一个目录，例如：
