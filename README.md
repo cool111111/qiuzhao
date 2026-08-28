@@ -14,6 +14,28 @@
 
 </div>
 
+## 先看效果
+
+![qiuzhao 本地看板：投递状态、匹配度与未来七天日程，全部为虚构演示数据](docs/images/dashboard-demo.png)
+
+*实际看板截图；公司、岗位、评分和日程均为虚构演示数据，不代表真实投递或求职结果。*
+
+### 不用交简历，先试一次
+
+只需 Git 和 Node.js 18+。下面的演示不需要 Agent、招聘网站登录或 `npm install`：
+
+```bash
+git clone https://github.com/cool111111/qiuzhao.git
+cd qiuzhao
+node scripts/demo-dashboard.js
+```
+
+打开 **http://localhost:8421**，可以查看 8 个示例岗位、筛选匹配度、展开评分依据和查看日程。
+数据写入系统临时目录，不读取或覆盖你的求职工作区；终端按 `Ctrl+C` 停止服务。
+这一步只演示看板，不会采集岗位、生成简历或提交申请。
+
+[查看完整工作流 ↓](#快速开始) · [反馈问题](https://github.com/cool111111/qiuzhao/issues/new?template=bug_report.md) · [提出需求](https://github.com/cool111111/qiuzhao/issues/new?template=feature_request.md)
+
 ## 能做什么
 
 - 批量采集招聘站岗位，按届别、城市和方向筛选
