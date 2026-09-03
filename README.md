@@ -25,7 +25,7 @@
 只需 Git 和 Node.js 18+。下面的演示不需要 Agent、招聘网站登录或 `npm install`：
 
 ```bash
-git clone https://github.com/cool111111/qiuzhao.git
+git clone https://github.com/guzhezao/qiuzhao.git
 cd qiuzhao
 node scripts/demo-dashboard.js
 ```
@@ -34,7 +34,7 @@ node scripts/demo-dashboard.js
 数据写入系统临时目录，不读取或覆盖你的求职工作区；终端按 `Ctrl+C` 停止服务。
 这一步只演示看板，不会采集岗位、生成简历或提交申请。
 
-[查看完整工作流 ↓](#快速开始) · [反馈问题](https://github.com/cool111111/qiuzhao/issues/new?template=bug_report.md) · [提出需求](https://github.com/cool111111/qiuzhao/issues/new?template=feature_request.md)
+[查看完整工作流 ↓](#快速开始) · [反馈问题](https://github.com/guzhezao/qiuzhao/issues/new?template=bug_report.md) · [提出需求](https://github.com/guzhezao/qiuzhao/issues/new?template=feature_request.md)
 
 ## 能做什么
 
@@ -60,7 +60,7 @@ node scripts/demo-dashboard.js
 ### 1. 克隆
 
 ```bash
-git clone https://github.com/cool111111/qiuzhao.git
+git clone https://github.com/guzhezao/qiuzhao.git
 cd qiuzhao
 ```
 
